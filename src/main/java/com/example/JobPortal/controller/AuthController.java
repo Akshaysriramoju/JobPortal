@@ -5,7 +5,14 @@ import com.example.JobPortal.service.UserService;
 import com.example.JobPortal.security.JwtUtil;
 import com.example.JobPortal.dto.AuthRequest;
 import com.example.JobPortal.dto.AuthResponse;
+import com.example.JobPortal.dto.RegisterRequest;
+import com.example.JobPortal.dto.RegisterResponse;
+
+import jakarta.validation.Valid;
+
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
@@ -20,8 +27,21 @@ public class AuthController {
 
     // Register endpoint
     @PostMapping("/register")
-    public User register(@RequestBody User user) {
-        return userService.registerUser(user);
+    public ResponseEntity<RegisterResponse> register(
+            @Valid @RequestBody RegisterRequest request) {
+
+        User user = userService.registerUser(
+                request.getUsername(),
+                request.getPassword());
+
+        RegisterResponse response = new RegisterResponse(
+                user.getId(),
+                user.getUsername(),
+                user.getRole());
+
+        return ResponseEntity
+                .status(HttpStatus.CREATED)
+                .body(response);
     }
 
     // Login endpoint

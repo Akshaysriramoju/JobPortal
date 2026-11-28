@@ -1,5 +1,6 @@
 package com.example.JobPortal.service;
 
+import com.example.JobPortal.exception.DuplicateUsernameException;
 import com.example.JobPortal.model.User;
 import com.example.JobPortal.repository.UserRepository;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -17,9 +18,16 @@ public class UserService {
     @Autowired
     private BCryptPasswordEncoder passwordEncoder;
 
-    // Register a new user
-    public User registerUser(User user) {
-        user.setPassword(passwordEncoder.encode(user.getPassword()));
+    public User registerUser(String username, String rawPassword) {
+
+        if (userRepository.existsByUsername(username)) {
+            throw new DuplicateUsernameException(
+                    "Username already exists");
+        }
+
+        User user = new User();
+        user.setUsername(username);
+        user.setPassword(passwordEncoder.encode(rawPassword));
         user.setRole("USER");
         return userRepository.save(user);
     }

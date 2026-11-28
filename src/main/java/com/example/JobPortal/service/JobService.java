@@ -6,6 +6,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 
 @Service
@@ -15,7 +16,7 @@ public class JobService {
     private JobRepository jobRepository;
 
     public Job saveJob(Job job) {
-        return jobRepository.save(job);
+        return jobRepository.save(Objects.requireNonNull(job, "job must not be null"));
     }
 
     public List<Job> getAllJobs() {
@@ -23,6 +24,6 @@ public class JobService {
     }
 
     public Optional<Job> getJobById(Long id) {
-        return jobRepository.findById(id);
+        return jobRepository.findById(Objects.requireNonNull(id, "id must not be null"));
     }
 }
