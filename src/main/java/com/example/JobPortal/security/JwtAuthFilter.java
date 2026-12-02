@@ -22,6 +22,19 @@ public class JwtAuthFilter extends OncePerRequestFilter {
         this.jwtUtil = jwtUtil;
     }
 
+    private void sendUnauthorized(
+            HttpServletResponse response,
+            String message) throws IOException {
+
+        SecurityContextHolder.clearContext();
+
+        response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
+
+        response.setContentType("application/json");
+
+        response.getWriter().write(
+                "{\"message\":\"" + message + "\"}");
+    }
     @Override
     protected void doFilterInternal(
             @NonNull HttpServletRequest request,
@@ -30,7 +43,6 @@ public class JwtAuthFilter extends OncePerRequestFilter {
             throws ServletException, IOException {
 
         String path = request.getRequestURI();
-        // ✅ Skip JWT check for public endpoints
         if (path.startsWith("/api/auth")) {
             filterChain.doFilter(request, response);
             return;
@@ -48,28 +60,24 @@ public class JwtAuthFilter extends OncePerRequestFilter {
                     // Ensure role has "ROLE_" prefix
                     String prefixedRole = role.startsWith("ROLE_") ? role : "ROLE_" + role;
 
-                    UsernamePasswordAuthenticationToken authToken =
-                            new UsernamePasswordAuthenticationToken(
-                                    username,
-                                    null,
-                                    List.of(new SimpleGrantedAuthority(prefixedRole))
-                            );
+                    UsernamePasswordAuthenticationToken authToken = new UsernamePasswordAuthenticationToken(
+                            username,
+                            null,
+                            List.of(new SimpleGrantedAuthority(prefixedRole)));
 
-                    // ✅ Attach request details for full authentication context
                     authToken.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
 
-                    // ✅ Set authentication to the context
                     SecurityContextHolder.getContext().setAuthentication(authToken);
                 }
 
             } catch (io.jsonwebtoken.ExpiredJwtException e) {
-                response.sendError(HttpServletResponse.SC_UNAUTHORIZED, "JWT token expired");
+                sendUnauthorized(response, "JWT token expired");
                 return;
             } catch (io.jsonwebtoken.JwtException e) {
-                response.sendError(HttpServletResponse.SC_UNAUTHORIZED, "Invalid JWT token");
+                sendUnauthorized(response, "Invalid JWT token");
                 return;
             } catch (Exception e) {
-                response.sendError(HttpServletResponse.SC_UNAUTHORIZED, "Authentication error");
+                sendUnauthorized(response, "Authentication error");
                 return;
             }
         }
@@ -77,4 +85,5 @@ public class JwtAuthFilter extends OncePerRequestFilter {
         // Continue filter chain
         filterChain.doFilter(request, response);
     }
+
 }

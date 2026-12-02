@@ -9,6 +9,8 @@ import com.example.JobPortal.dto.RegisterRequest;
 import com.example.JobPortal.dto.RegisterResponse;
 
 import jakarta.validation.Valid;
+import java.util.Map;
+import java.util.Optional;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
@@ -46,9 +48,28 @@ public class AuthController {
 
     // Login endpoint
     @PostMapping("/login")
-    public AuthResponse login(@RequestBody AuthRequest request) {
-        return userService.authenticate(request.getUsername(), request.getPassword())
-                .map(user -> new AuthResponse(jwtUtil.generateToken(user)))
-                .orElseThrow(() -> new RuntimeException("Invalid username or password"));
+    public ResponseEntity<?> login(@RequestBody AuthRequest request) {
+
+        Optional<User> userOpt = userService.authenticate(
+                request.getUsername(),
+                request.getPassword());
+
+        // Authentication failed
+        if (userOpt.isEmpty()) {
+
+            return ResponseEntity
+                    .status(HttpStatus.UNAUTHORIZED)
+                    .body(Map.of(
+                            "message",
+                            "Invalid username or password"));
+        }
+
+        // Authentication successful
+        User user = userOpt.get();
+
+        AuthResponse response = new AuthResponse(
+                jwtUtil.generateToken(user));
+
+        return ResponseEntity.ok(response);
     }
 }

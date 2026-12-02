@@ -2,6 +2,10 @@ package com.example.JobPortal.config;
 
 import com.example.JobPortal.security.JwtAuthFilter;
 import com.example.JobPortal.security.JwtUtil;
+
+import jakarta.servlet.http.HttpServletResponse;
+
+
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.authentication.AuthenticationManager;
@@ -39,22 +43,52 @@ public class SecurityConfig {
 
     @Bean
     public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
+
         http
-            .cors(cors -> cors.configurationSource(corsConfigurationSource()))
-            .csrf(csrf -> csrf.disable())
-            .authorizeHttpRequests(auth -> auth
-                    // Allow auth endpoints
-                    .requestMatchers("/api/auth/**").permitAll()
-                    // Allow job listing
-                    .requestMatchers("/api/jobs/**").permitAll()
-                    // Allow job applications for authenticated users
-                    .requestMatchers("/applications/**").authenticated()
-                    // Everything else protected
-                    .anyRequest().authenticated()
-            )
-            .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
-            .addFilterBefore(jwtAuthFilter(), UsernamePasswordAuthenticationFilter.class)
-            .headers(headers -> headers.frameOptions(frame -> frame.sameOrigin())); // H2 console support
+                .cors(cors -> cors.configurationSource(corsConfigurationSource()))
+
+                .csrf(csrf -> csrf.disable())
+
+                .authorizeHttpRequests(auth -> auth
+
+                        .requestMatchers("/api/auth/**").permitAll()
+
+                        .requestMatchers("/api/jobs/**").permitAll()
+
+                        .requestMatchers("/applications/**").authenticated()
+
+                        .anyRequest().authenticated())
+
+                // Handle authentication and authorization failures
+                .exceptionHandling(exception -> exception
+
+                        // 401 - User is not authenticated
+                        .authenticationEntryPoint((request, response, authException) -> {
+
+                            response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
+                            response.setContentType("application/json");
+
+                            response.getWriter().write(
+                                    "{\"message\":\"Authentication required\"}");
+                        })
+
+                        // 403 - User is authenticated but lacks permission
+                        .accessDeniedHandler((request, response, accessDeniedException) -> {
+
+                            response.setStatus(HttpServletResponse.SC_FORBIDDEN);
+                            response.setContentType("application/json");
+
+                            response.getWriter().write(
+                                    "{\"message\":\"Access denied\"}");
+                        }))
+
+                .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+
+                .addFilterBefore(
+                        jwtAuthFilter(),
+                        UsernamePasswordAuthenticationFilter.class)
+
+                .headers(headers -> headers.frameOptions(frame -> frame.sameOrigin()));
 
         return http.build();
     }
