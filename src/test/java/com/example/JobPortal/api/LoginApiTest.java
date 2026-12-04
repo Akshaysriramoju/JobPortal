@@ -25,8 +25,7 @@ class LoginApiTest extends BaseAPITest{
     private static final String REGISTER_ENDPOINT =
             "/api/auth/register";
 
-    private static final String LOGIN_ENDPOINT =
-            "/api/auth/login";
+    
 
     private static final String APPLICATIONS_ENDPOINT =
             "/applications";
