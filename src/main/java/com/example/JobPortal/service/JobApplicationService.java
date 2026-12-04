@@ -7,6 +7,7 @@ import com.example.JobPortal.repository.JobApplicationRepository;
 import com.example.JobPortal.repository.JobRepository;
 import com.example.JobPortal.repository.UserRepository;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -24,21 +25,57 @@ public class JobApplicationService {
     private JobRepository jobRepository;
 
     // Apply using simple IDs
-    public JobApplication apply(Long userId, Long jobId) {
+    public JobApplication apply(
+            Long userId,
+            Long jobId,
+            String authenticatedUsername
+    ) {
+
         if (userId == null || jobId == null) {
-            throw new RuntimeException("UserId and JobId must not be null");
+            throw new RuntimeException(
+                    "UserId and JobId must not be null"
+            );
         }
 
+        if (authenticatedUsername == null ||
+                authenticatedUsername.isBlank()) {
+            throw new AccessDeniedException(
+                    "Authentication required"
+            );
+        }
+
+        // Find the user whose ID was submitted in the request
         User user = userRepository.findById(userId)
-                .orElseThrow(() -> new RuntimeException("User not found with ID: " + userId));
+                .orElseThrow(() ->
+                        new RuntimeException(
+                                "User not found with ID: " + userId
+                        )
+                );
 
+        // Authorization check
+        if (!user.getUsername().equals(authenticatedUsername)) {
+
+            throw new AccessDeniedException(
+                    "You cannot apply on behalf of another user"
+            );
+        }
+
+        // Find the job
         Job job = jobRepository.findById(jobId)
-                .orElseThrow(() -> new RuntimeException("Job not found with ID: " + jobId));
+                .orElseThrow(() ->
+                        new RuntimeException(
+                                "Job not found with ID: " + jobId
+                        )
+                );
 
+        // Create application
         JobApplication application = new JobApplication();
+
         application.setApplicantUser(user);
         application.setApplicantName(user.getUsername());
-        application.setApplicantEmail(user.getUsername() + "@gmail.com");
+        application.setApplicantEmail(
+                user.getUsername() + "@gmail.com"
+        );
         application.setJob(job);
 
         return applicationRepository.save(application);

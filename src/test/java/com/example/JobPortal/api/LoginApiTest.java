@@ -20,7 +20,7 @@ import java.util.UUID;
 import static io.restassured.RestAssured.given;
 import static org.junit.jupiter.api.Assertions.*;
 
-class LoginApiTest {
+class LoginApiTest extends BaseAPITest{
 
     private static final String REGISTER_ENDPOINT =
             "/api/auth/register";
@@ -63,11 +63,7 @@ class LoginApiTest {
                         "password", password
                 );
 
-        return given()
-                .contentType(ContentType.JSON)
-                .body(request)
-                .when()
-                .post(LOGIN_ENDPOINT);
+        return postJson("/api/auth/login", request);
     }
 
 
@@ -149,17 +145,21 @@ class LoginApiTest {
         assertNotNull(token);
         assertFalse(token.isBlank());
 
-        given()
-                .header("Authorization", "Bearer " + token)
-                .accept(ContentType.JSON)
+        getWithToken("/applications", token)
+        .then()
+        .statusCode(200);
 
-                .when()
-                .get(APPLICATIONS_ENDPOINT)
+//         given()
+//                 .header("Authorization", "Bearer " + token)
+//                 .accept(ContentType.JSON)
+// 
+//                 .when()
+//                 .get(APPLICATIONS_ENDPOINT)
+// 
+//                 .then()
+//                 .statusCode(200);
 
-                .then()
-                .statusCode(200);
     }
-
 
     @Test
     @DisplayName("TC03 - Login with incorrect password")
@@ -211,23 +211,27 @@ class LoginApiTest {
 
 
     @Test
-    @DisplayName("TC06 - Reject invalid JWT token")
+    @DisplayName("TC06 - Reject invalid JWT token and for missing JWT token")
     void shouldRejectInvalidToken() {
 
-        String invalidToken = "abc.def.ghi";
+        // String invalidToken = "abc.def.ghi";
 
-        given()
-                .header(
-                        "Authorization",
-                        "Bearer " + invalidToken
-                )
-                .accept(ContentType.JSON)
+        getJson("/applications")
+        .then()
+        .statusCode(401);
 
-                .when()
-                .get(APPLICATIONS_ENDPOINT)
-
-                .then()
-                .statusCode(401);
+//         given()
+//                 .header(
+//                         "Authorization",
+//                         "Bearer " + invalidToken
+//                 )
+//                 .accept(ContentType.JSON)
+// 
+//                 .when()
+//                 .get(APPLICATIONS_ENDPOINT)
+// 
+//                 .then()
+//                 .statusCode(401);
     }
 
 

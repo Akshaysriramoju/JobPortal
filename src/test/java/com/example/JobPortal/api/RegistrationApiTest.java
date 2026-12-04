@@ -16,7 +16,7 @@ import java.util.UUID;
 import static io.restassured.RestAssured.given;
 import static org.junit.jupiter.api.Assertions.*;
 
-class RegistrationApiTest {
+class RegistrationApiTest extends BaseAPITest {
 
     private static final String REGISTER_ENDPOINT = "/api/auth/register";
 
@@ -36,8 +36,7 @@ class RegistrationApiTest {
     // Reusable method for sending registration requests
     private Response register(Map<String, Object> requestBody) {
 
-        return given().contentType(ContentType.JSON).accept(ContentType.JSON).body(requestBody)
-                .when().post(REGISTER_ENDPOINT);
+        return postJson("/api/auth/register", requestBody);
     }
 
     @Test

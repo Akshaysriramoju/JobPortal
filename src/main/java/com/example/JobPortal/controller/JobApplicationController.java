@@ -24,7 +24,7 @@ public class JobApplicationController {
         }
 
         try {
-            JobApplication application = applicationService.apply(request.getUserId(), request.getJobId());
+            JobApplication application = applicationService.apply(request.getUserId(), request.getJobId(), null);
             return ResponseEntity.ok(application);
         } catch (RuntimeException e) {
             return ResponseEntity.badRequest().body(e.getMessage());

@@ -14,15 +14,23 @@ import java.util.Map;
 public class GlobalExceptionHandler {
 
     // Handle validation errors
+
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<Map<String, String>> handleValidationErrors(
             MethodArgumentNotValidException ex) {
 
         Map<String, String> errors = new LinkedHashMap<>();
 
-        ex.getBindingResult().getFieldErrors().forEach(error ->
-                errors.put(error.getField(), error.getDefaultMessage())
-        );
+        ex.getBindingResult().getFieldErrors().forEach(error -> {
+
+            String field = error.getField();
+
+            boolean isNotBlankError = "NotBlank".equals(error.getCode());
+
+            if (isNotBlankError || !errors.containsKey(field)) {
+                errors.put(field, error.getDefaultMessage());
+            }
+        });
 
         return ResponseEntity
                 .status(HttpStatus.BAD_REQUEST)
